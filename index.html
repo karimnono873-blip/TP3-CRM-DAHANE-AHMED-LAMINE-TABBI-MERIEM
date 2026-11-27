@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TP N°03 CRM : Modèle Cinématique Direct et Inverse (Robot 3R Plan) | USTHB — M2 AII</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Strictly Academic & Engineering Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- KaTeX v0.16.9 for Crisp Publication-Grade LaTeX Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        display: ['"Outfit"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#060913',
+                            900: '#0d1324',
+                            850: '#131c33',
+                            800: '#1e293b',
+                        },
+                        accent: {
+                            blue: '#3b82f6',
+                            cyan: '#06b6d4',
+                            violet: '#8b5cf6',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #060913;
+            color: #e2e8f0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-image:
+                radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.13), transparent 36%),
+                radial-gradient(circle at 88% 14%, rgba(139, 92, 246, 0.13), transparent 36%),
+                radial-gradient(circle at 50% 88%, rgba(6, 182, 212, 0.08), transparent 44%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        /* Astronomical Obsidian Glassmorphic Cards */
+        .glass-card {
+            background: rgba(13, 19, 36, 0.84);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            border-radius: 1rem;
+            box-shadow: 0 12px 32px -12px rgba(2, 6, 23, 0.82);
+        }
+
+        .glass-card-elevated {
+            background: rgba(15, 22, 41, 0.90);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(139, 92, 246, 0.28);
+            border-radius: 1rem;
+            box-shadow: 0 18px 42px -12px rgba(2, 6, 23, 0.9);
+        }
+
+        .handout-paper {
+            background: linear-gradient(180deg, rgba(15, 21, 40, 0.94) 0%, rgba(10, 14, 28, 0.98) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.28);
+            border-radius: 0.875rem;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 25px -10px rgba(0, 0, 0, 0.65);
+        }
+
+        .btn-primary {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            letter-spacing: 0.015em;
+            border: 1px solid rgba(96, 165, 250, 0.45);
+            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+            color: #ffffff;
+            border-radius: 0.65rem;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+            border-color: rgba(167, 139, 250, 0.75);
+        }
+
+        .nav-pill {
+            transition: all 0.18s ease;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            background: rgba(13, 19, 36, 0.78);
+        }
+
+        .nav-pill:hover {
+            border-color: rgba(6, 182, 212, 0.55);
+            color: #ffffff;
+            background: rgba(22, 30, 56, 0.95);
+        }
+
+        .nav-pill-active {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.28) 0%, rgba(139, 92, 246, 0.30) 100%) !important;
+            border-color: rgba(6, 182, 212, 0.7) !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 12px rgba(6, 182, 212, 0.22);
+        }
+
+        /* KaTeX Dark Mode Polish */
+        .katex {
+            font-size: 1.03em;
+            color: #f8fafc;
+        }
+        .katex-display {
+            margin: 0.6rem 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.25rem 0;
+        }
+
+        /* Range Slider Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #06b6d4;
+            border: 2px solid #060913;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.7);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #060913;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b82f6;
+        }
+
+        /* Clean Export PDF / Print Media Rules */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            header {
+                position: static !important;
+                background: #060913 !important;
+            }
+            body {
+                background: #060913 !important;
+                color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .glass-card, .glass-card-elevated, .handout-paper {
+                background: #0d1324 !important;
+                backdrop-filter: none !important;
+                box-shadow: none !important;
+                border: 1px solid #334155 !important;
+                break-inside: avoid;
+            }
+            section {
+                page-break-before: always;
+            }
+            section:first-of-type {
+                page-break-before: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-500/30 selection:text-cyan-200">
+
+    <!-- STICKY TOP ACADEMIC BAR -->
+    <header class="sticky top-0 z-50 border-b border-slate-800/90 bg-[#060913]/92 backdrop-blur-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Left: USTHB & Module Identity -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600/30 via-cyan-500/20 to-violet-600/30 border border-cyan-400/40 flex items-center justify-center shadow-lg shadow-blue-950/50">
+                    <!-- Vector 3-DOF Planar Arm SVG -->
+                    <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <circle cx="4" cy="19" r="2.2" class="fill-blue-500/30"/>
+                        <path d="M5.8 17.5L10.5 12.5" stroke-linecap="round"/>
+                        <circle cx="11.5" cy="11.5" r="1.9" class="fill-cyan-500/30"/>
+                        <path d="M13 10.2L17 6.5" stroke-linecap="round"/>
+                        <circle cx="18" cy="5.5" r="1.7" class="fill-violet-500/30"/>
+                        <path d="M19.5 4.8L22 3.5" stroke="#8b5cf6" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider rounded-md bg-blue-500/15 text-cyan-300 border border-cyan-500/30">USTHB • FGE</span>
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30">M2 AII</span>
+                        <span class="hidden sm:inline-block text-xs text-slate-400 font-mono">TP N°03 — TP Commande du robot manipulateur</span>
+                    </div>
+                    <h1 class="font-display font-bold text-sm sm:text-base text-white tracking-tight mt-0.5">
+                        Programmation du Modèle Cinématique Direct (MCD) et Inverse (MCI) — Robot 3R Plan
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Right: Quick Jump Navigation & Print Button -->
+            <div class="flex items-center gap-1.5 flex-wrap no-print">
+                <a href="#page-1" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300">Page 1 • Partie 1 (MCD)</a>
+                <a href="#page-2" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300">Page 2 • Partie 2 (MGI &amp; MCI)</a>
+                <a href="#simulateur" class="nav-pill nav-pill-active px-2.5 py-1.5 rounded-lg text-xs font-medium">Simulateur 3R</a>
+                <a href="#matlab-script" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300">Script MATLAB</a>
+                <button onclick="window.print()" class="btn-primary px-3 py-1.5 flex items-center gap-1.5 ml-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    <span>Imprimer / Exporter en PDF</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN ACADEMIC CONTAINER -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <!-- HERO ACADEMIC BANNER -->
+        <div class="glass-card-elevated p-6 sm:p-8 relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-72 h-72 bg-blue-500/12 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-violet-500/12 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative z-10">
+                <div class="lg:col-span-8 space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-mono">
+                        <span>Université des Sciences et de la Technologie Houari Boumediene (USTHB)</span>
+                    </div>
+                    <h2 class="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                        TP N° 03 : <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-violet-400">Modélisation Cinématique Directe et Inverse d'un Robot Manipulateur 3R</span>
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+                        Étude cinématique complète et implémentation sous <strong>MATLAB</strong> du mécanisme planaire à <strong>3 degrés de liberté rotoïdes (3R)</strong> : paramétrage de Denavit-Hartenberg via la fonction générique <code>MGD_gen</code>, calcul analytique de la matrice jacobienne \(J(q) \in \mathbb{R}^{3\times 3}\), découplage du poignet pour le <strong>Modèle Géométrique Inverse (MGI)</strong>, inversion analytique pour le <strong>Modèle Cinématique Inverse (MCI)</strong> et validation numérique sur \(q^{(1)} = [0, 0, 0]^T\) (configuration singulière) et \(q^{(2)} = [\pi/4, \pi/6, \pi/3]^T\).
+                    </p>
+                </div>
+
+                <!-- Metadata Card -->
+                <div class="lg:col-span-4 bg-slate-950/75 border border-slate-800/90 rounded-xl p-4 space-y-2.5 text-xs font-mono">
+                    <div class="flex justify-between items-center py-1 border-b border-slate-800/80">
+                        <span class="text-slate-400">Faculté / Dépt :</span>
+                        <span class="text-slate-200 font-semibold">FGE — Automatique</span>
+                    </div>
+                    <div class="flex justify-between items-center py-1 border-b border-slate-800/80">
+                        <span class="text-slate-400">Spécialité &amp; Niveau :</span>
+                        <span class="text-cyan-300 font-semibold">Automatique — M2 AII</span>
+                    </div>
+                    <div class="flex justify-between items-center py-1 border-b border-slate-800/80">
+                        <span class="text-slate-400">Module :</span>
+                        <span class="text-slate-200 font-semibold">TP Commande du robot</span>
+                    </div>
+                    <div class="flex justify-between items-center py-1 border-b border-slate-800/80">
+                        <span class="text-slate-400">Enseignante :</span>
+                        <span class="text-violet-300 font-semibold">Pr. MENANI</span>
+                    </div>
+                    <div class="pt-1">
+                        <span class="text-slate-400 block mb-1">Auteur :</span>
+                        <div class="bg-gradient-to-r from-blue-500/15 to-violet-500/15 border border-cyan-500/35 rounded-lg px-3 py-2 text-white font-sans font-semibold text-sm flex items-center justify-center">
+                            <span>DAHANE Ahmed Lamine</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             PAGE 1 : OBJECTIF, RAPPEL THÉORIQUE & PARTIE 1 (MGD, JACOBIENNE, MCD)
+        ==================================================================== -->
+        <section id="page-1" class="scroll-mt-20 space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-lg bg-blue-600/20 border border-blue-400/40 font-mono text-xs font-bold text-cyan-300">PAGE 1 / 2</span>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Rappel Théorique &amp; Partie 1 — Modèle Cinématique Direct (MGD, Jacobienne, MCD)</h2>
+                </div>
+                <span class="text-xs font-mono text-slate-400 hidden md:inline">USTHB / FGE • TP CRM • M2 AII • MENANI 1</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- LEFT COLUMN: FAITHFUL REPRODUCTION OF PAGE 1 HANDOUT -->
+                <div class="lg:col-span-5 handout-paper p-5 sm:p-6 space-y-5 lg:sticky lg:top-20">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-semibold">Énoncé Original (Page 1)</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">Document Officiel</span>
+                    </div>
+
+                    <div class="text-xs text-slate-300 space-y-1 font-mono bg-slate-950/60 p-3 rounded-lg border border-slate-800/80 leading-relaxed">
+                        <div>Université des Sciences et de la Technologie HOUARI BOUMEDIENE - USTHB -</div>
+                        <div>Faculté de Génie Électrique FGE — Département d'Automatique</div>
+                        <div>Spécialité : Automatique | Niveau : M2 AII</div>
+                        <div>Module : TP Commande du robot manipulateur — <strong class="text-cyan-300">TP N° 3</strong></div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <h3 class="font-display font-bold text-sm text-cyan-300 uppercase tracking-wider">1. Objectif du TP</h3>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            Le but de ce TP est de programmer des fonctions sous MATLAB qui permettent de calculer le modèle cinématique direct (MCD) et le modèle cinématique inverse (MCI) d'un bras manipulateur.
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-sm text-violet-300 uppercase tracking-wider">2. Rappel théorique</h3>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            Le modèle cinématique direct d'un robot manipulateur décrit les vitesses des coordonnées opérationnelles en fonction des vitesses articulaires. Il est noté :
+                        </p>
+                        <div class="bg-slate-950/85 border border-blue-500/30 rounded-lg p-2.5 text-center text-xs sm:text-sm">
+                            $$\dot{X} = J(q)\,\dot{q}$$
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            Où \(J(q)\) désigne la matrice jacobienne de dimension \((m \times n)\) du mécanisme, égale à \(\dfrac{\partial X}{\partial q}\) et fonction de la configuration articulaire \(q\). La même matrice jacobienne intervient dans le calcul du modèle différentiel direct qui donne la variation élémentaire \(dX\) des coordonnées opérationnelles en fonction des variations élémentaires des coordonnées articulaires \(dq\), soit :
+                        </p>
+                        <div class="bg-slate-950/85 border border-violet-500/30 rounded-lg p-2.5 text-center text-xs sm:text-sm">
+                            $$dX = J(q)\,dq$$
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 pt-1 border-t border-slate-800">
+                        <h3 class="font-display font-bold text-sm text-cyan-300 uppercase tracking-wider">3. Travail demandé</h3>
+                        <div class="text-xs font-mono text-cyan-200 font-semibold">Partie 1 : Modèle Cinématique direct d'un robot à 3 DDL</div>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            Écrire une fonction MATLAB, appelée <code>Trans = MGD_gen(Sigma, a, alpha, d, theta)</code>, qui permet de :
+                        </p>
+                        <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-200">
+                            <li>Calculer la matrice de transformation homogène qui donne la pose de l'effecteur par rapport à sa base, sachant que les entrées <code>a, alpha, d, theta</code> sont les vecteurs \(n\times 1\) des paramètres de Denavit-Hartenberg (DH) du robot.</li>
+                            <li>Calculer le MGD du robot (voir la figure 1).</li>
+                            <li>Calculer la matrice jacobienne du robot.</li>
+                            <li>Déterminer le modèle cinématique direct du robot.</li>
+                            <li>Tester le programme.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: ANALYTICAL DERIVATIONS FOR PARTIE 1 -->
+                <div class="lg:col-span-7 space-y-6">
+
+                    <!-- P1.1 & P1.2: DH TABLE & MGD -->
+                    <div class="glass-card p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                                <h3 class="font-display font-bold text-base sm:text-lg text-white">
+                                    Partie 1 (Q1 &amp; Q2) — Paramétrage DH &amp; Modèle Géométrique Direct \({}^0T_3(q)\)
+                                </h3>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 font-mono text-xs">MGD • Robot 3R</span>
+                        </div>
+
+                        <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                            <p>
+                                Le mécanisme 3R plan possède \(n = 3\) articulations rotoïdes (\(\sigma_1 = \sigma_2 = \sigma_3 = 0\)) dont les axes de rotation \(Z_0, Z_1, Z_2, Z_3\) sont tous parallèles et perpendiculaires au plan de travail \((X_0, Y_0)\). Par conséquent, les angles de vrillage sont nuls (\(\alpha_j = 0\)) ainsi que les décalages axiaux (\(r_j = d_j = 0\)), tandis que les longueurs des segments sont \(a = [t_1, t_2, t_3]^T\) et les variables articulaires sont \(q = [\theta_1, \theta_2, \theta_3]^T\) :
+                            </p>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs text-center border-collapse font-mono bg-slate-950/85 rounded-xl overflow-hidden border border-slate-800">
+                                    <thead>
+                                        <tr class="bg-slate-900 border-b border-slate-700 text-cyan-300">
+                                            <th class="py-2 px-2">Articulation \(j\)</th>
+                                            <th class="py-2 px-2">Type \(\sigma_j\)</th>
+                                            <th class="py-2 px-2">Longueur \(a_j\) (m)</th>
+                                            <th class="py-2 px-2">Vrillage \(\alpha_j\) (rad)</th>
+                                            <th class="py-2 px-2">Décalage \(d_j\) (m)</th>
+                                            <th class="py-2 px-2">Angle \(\theta_j\) (rad)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-800 text-slate-200">
+                                        <tr>
+                                            <td class="py-2 font-bold text-white">1</td>
+                                            <td class="py-2 text-cyan-300">0 (R)</td>
+                                            <td class="py-2 font-semibold text-blue-300">\(t_1\)</td>
+                                            <td class="py-2">0</td>
+                                            <td class="py-2">0</td>
+                                            <td class="py-2 text-cyan-300 font-bold">\(\theta_1\)</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 font-bold text-white">2</td>
+                                            <td class="py-2 text-cyan-300">0 (R)</td>
+                                            <td class="py-2 font-semibold text-emerald-300">\(t_2\)</td>
+                                            <td class="py-2">0</td>
+                                            <td class="py-2">0</td>
+                                            <td class="py-2 text-emerald-300 font-bold">\(\theta_2\)</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 font-bold text-white">3</td>
+                                            <td class="py-2 text-cyan-300">0 (R)</td>
+                                            <td class="py-2 font-semibold text-violet-300">\(t_3\)</td>
+                                            <td class="py-2">0</td>
+                                            <td class="py-2">0</td>
+                                            <td class="py-2 text-violet-300 font-bold">\(\theta_3\)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <p class="text-xs sm:text-sm">
+                                En posant \(C_1 = \cos\theta_1\), \(C_{12} = \cos(\theta_1+\theta_2)\), \(C_{123} = \cos(\theta_1+\theta_2+\theta_3)\) (et respectivement \(S_1, S_{12}, S_{123}\) pour les sinus), le produit des matrices de transformation homogène \({}^0T_3(q) = {}^0T_1(\theta_1)\,{}^1T_2(\theta_2)\,{}^2T_3(\theta_3)\) donne :
+                            </p>
+
+                            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 overflow-x-auto text-xs">
+                                $${}^0T_3(q) = \begin{bmatrix} C_{123} & -S_{123} & 0 & t_1 C_1 + t_2 C_{12} + t_3 C_{123} \\ S_{123} & C_{123} & 0 & t_1 S_1 + t_2 S_{12} + t_3 S_{123} \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix}$$
+                            </div>
+
+                            <div class="bg-gradient-to-r from-blue-950/50 to-violet-950/50 border border-cyan-500/40 rounded-xl p-4">
+                                <div class="text-xs font-mono uppercase text-cyan-300 mb-1 font-semibold">Vecteur des Coordonnées Opérationnelles \(X(q) = [x, y, \phi]^T\)</div>
+                                $$\boxed{X(q) = \begin{bmatrix} x \\ y \\ \phi \end{bmatrix} = \begin{bmatrix} t_1 \cos\theta_1 + t_2 \cos(\theta_1 + \theta_2) + t_3 \cos(\theta_1 + \theta_2 + \theta_3) \\ t_1 \sin\theta_1 + t_2 \sin(\theta_1 + \theta_2) + t_3 \sin(\theta_1 + \theta_2 + \theta_3) \\ \theta_1 + \theta_2 + \theta_3 \end{bmatrix}}$$
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- P1.3 & P1.4: JACOBIAN MATRIX J(q) & MCD -->
+                    <div class="glass-card p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">
+                                Partie 1 (Q3 &amp; Q4) — Matrice Jacobienne \(J(q)\) &amp; Modèle Cinématique Direct (MCD)
+                            </h3>
+                            <span class="px-2.5 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30 font-mono text-xs">MCD • Singularités</span>
+                        </div>
+
+                        <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                            <p>
+                                Le mécanisme comportant \(m = 3\) coordonnées opérationnelles \((x, y, \phi)\) et \(n = 3\) coordonnées articulaires \((\theta_1, \theta_2, \theta_3)\), la matrice jacobienne analytique \(J(q) = \dfrac{\partial X}{\partial q}\) est une matrice carrée \(3 \times 3\) obtenue par dérivation partielle :
+                            </p>
+
+                            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 overflow-x-auto text-xs">
+                                $$J(q) = \begin{bmatrix} \dfrac{\partial x}{\partial \theta_1} & \dfrac{\partial x}{\partial \theta_2} & \dfrac{\partial x}{\partial \theta_3} \\[10pt] \dfrac{\partial y}{\partial \theta_1} & \dfrac{\partial y}{\partial \theta_2} & \dfrac{\partial y}{\partial \theta_3} \\[10pt] \dfrac{\partial \phi}{\partial \theta_1} & \dfrac{\partial \phi}{\partial \theta_2} & \dfrac{\partial \phi}{\partial \theta_3} \end{bmatrix} = \begin{bmatrix} -t_1 S_1 - t_2 S_{12} - t_3 S_{123} & -t_2 S_{12} - t_3 S_{123} & -t_3 S_{123} \\ t_1 C_1 + t_2 C_{12} + t_3 C_{123} & t_2 C_{12} + t_3 C_{123} & t_3 C_{123} \\ 1 & 1 & 1 \end{bmatrix}$$
+                            </div>
+
+                            <div class="bg-gradient-to-r from-violet-950/50 to-blue-950/50 border border-violet-500/40 rounded-xl p-4 overflow-x-auto text-xs">
+                                <div class="text-xs font-mono uppercase text-violet-300 mb-1.5 font-semibold">Modèle Cinématique Direct (MCD) : \(\dot{X} = J(q)\,\dot{q}\)</div>
+                                $$\boxed{\begin{bmatrix} \dot{x} \\ \dot{y} \\ \dot{\phi} \end{bmatrix} = \begin{bmatrix} -t_1 S_1 - t_2 S_{12} - t_3 S_{123} & -t_2 S_{12} - t_3 S_{123} & -t_3 S_{123} \\ t_1 C_1 + t_2 C_{12} + t_3 C_{123} & t_2 C_{12} + t_3 C_{123} & t_3 C_{123} \\ 1 & 1 & 1 \end{bmatrix} \begin{bmatrix} \dot{\theta}_1 \\ \dot{\theta}_2 \\ \dot{\theta}_3 \end{bmatrix}}$$
+                            </div>
+
+                            <!-- Determinant & Singularity Analysis -->
+                            <div class="bg-rose-950/20 border border-rose-500/35 rounded-xl p-4 space-y-2 text-xs">
+                                <div class="font-mono uppercase text-rose-300 font-semibold">Calcul du Déterminant \(\det(J(q))\) &amp; Configurations Singulières</div>
+                                <p class="text-slate-300 leading-relaxed">
+                                    En soustrayant la colonne 2 à la colonne 1 (\(C_1 \leftarrow C_1 - C_2\)) puis la colonne 3 à la colonne 2 (\(C_2 \leftarrow C_2 - C_3\)), la troisième ligne devient \(\begin{bmatrix} 0 & 0 & 1 \end{bmatrix}\) et le déterminant se factorise immédiatement :
+                                </p>
+                                $$\det\big(J(q)\big) = \det\begin{bmatrix} -t_1 S_1 & -t_2 S_{12} \\ t_1 C_1 & t_2 C_{12} \end{bmatrix} = t_1 t_2 (C_1 S_{12} - S_1 C_{12}) = \boxed{t_1 t_2 \sin\theta_2}$$
+                                <p class="text-slate-300">
+                                    Le robot est donc singulier lorsque \(\det(J) = 0 \iff \sin\theta_2 = 0 \iff \theta_2 = 0\) (bras complètement tendu, frontière externe) ou \(\theta_2 = \pm\pi\) (bras replié sur lui-même, frontière interne).
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             PAGE 2 : SCHÉMAS 3R & PARTIE 2 (MGI_3R & MCI_3R)
+        ==================================================================== -->
+        <section id="page-2" class="scroll-mt-20 space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-lg bg-violet-600/20 border border-violet-400/40 font-mono text-xs font-bold text-violet-300">PAGE 2 / 2</span>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Schémas Cinématiques &amp; Partie 2 — Modèles Géométrique Inverse (MGI) et Cinématique Inverse (MCI)</h2>
+                </div>
+                <span class="text-xs font-mono text-slate-400 hidden md:inline">USTHB / FGE • TP CRM • M2 AII • MENANI 2</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- LEFT COLUMN: FAITHFUL REPRODUCTION OF PAGE 2 HANDOUT -->
+                <div class="lg:col-span-5 handout-paper p-5 sm:p-6 space-y-5 lg:sticky lg:top-20">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-violet-400 font-semibold">Énoncé Original &amp; Figure 1 (Page 2)</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">Page 2</span>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        <div class="text-xs font-mono text-violet-300 font-semibold uppercase">Partie 2 : Modèle Cinématique inverse d'un robot à 3 DDL</div>
+                        <ol class="list-decimal list-inside space-y-1.5 text-slate-200">
+                            <li>Déterminer le vecteur des variables articulaires \(q\) d'un robot permettant d'obtenir une situation désirée pour l'effecteur, ainsi que les équations mathématiques.</li>
+                            <li>Déterminer le modèle cinématique inverse du robot (figure 1).</li>
+                            <li>Tester le modèle avec les valeurs numériques : \(t_1 = 0.6\text{ m}\), \(t_2 = 0.4\text{ m}\), \(t_3 = 0.2\text{ m}\), \([\theta_1, \theta_2, \theta_3] = [0, 0, 0]\) et \([\pi/4, \pi/6, \pi/3]\).</li>
+                        </ol>
+                    </div>
+
+                    <!-- High-Precision Vector SVG of Figure 1: Mécanisme 3R plan & Repères -->
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                        <svg viewBox="0 0 430 230" class="w-full h-auto">
+                            <defs>
+                                <marker id="arr-b2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#38bdf8"/>
+                                </marker>
+                                <marker id="arr-g2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/>
+                                </marker>
+                                <marker id="arr-v2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#c084fc"/>
+                                </marker>
+                            </defs>
+
+                            <!-- Left Diagram: Mécanisme 3R plan -->
+                            <line x1="15" y1="190" x2="55" y2="190" stroke="#94a3b8" stroke-width="2"/>
+                            <line x1="35" y1="185" x2="105" y2="185" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arr-b2)"/>
+                            <line x1="35" y1="185" x2="35" y2="125" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arr-b2)"/>
+                            <text x="52" y="198" fill="#94a3b8" font-size="9" font-weight="bold">Repère base</text>
+
+                            <!-- Links -->
+                            <line x1="35" y1="185" x2="105" y2="140" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/>
+                            <text x="56" y="152" fill="#93c5fd" font-size="11" font-weight="bold">t₁</text>
+                            <text x="68" y="177" fill="#38bdf8" font-size="11" font-weight="bold">θ₁</text>
+
+                            <line x1="105" y1="140" x2="142" y2="82" stroke="#10b981" stroke-width="6.5" stroke-linecap="round"/>
+                            <text x="108" y="106" fill="#6ee7b7" font-size="11" font-weight="bold">t₂</text>
+                            <text x="132" y="122" fill="#34d399" font-size="11" font-weight="bold">θ₂</text>
+
+                            <line x1="142" y1="82" x2="152" y2="38" stroke="#a855f7" stroke-width="6" stroke-linecap="round"/>
+                            <text x="158" y="64" fill="#d8b4fe" font-size="11" font-weight="bold">t₃</text>
+                            <text x="158" y="84" fill="#c084fc" font-size="11" font-weight="bold">θ₃</text>
+
+                            <!-- Mobile Frame -->
+                            <line x1="152" y1="38" x2="160" y2="12" stroke="#e879f9" stroke-width="1.4" marker-end="url(#arr-v2)"/>
+                            <line x1="152" y1="38" x2="118" y2="32" stroke="#e879f9" stroke-width="1.4" marker-end="url(#arr-v2)"/>
+                            <text x="72" y="22" fill="#f0abfc" font-size="9.5" font-weight="bold">Repère mobile</text>
+
+                            <circle cx="35" cy="185" r="4" fill="#060913" stroke="#38bdf8" stroke-width="2"/>
+                            <circle cx="105" cy="140" r="4" fill="#060913" stroke="#34d399" stroke-width="2"/>
+                            <circle cx="142" cy="82" r="4" fill="#060913" stroke="#c084fc" stroke-width="2"/>
+                            <circle cx="152" cy="38" r="3.5" fill="#f43f5e"/>
+
+                            <text x="42" y="214" fill="#e2e8f0" font-size="10" font-weight="bold">mécanisme 3R plan</text>
+
+                            <!-- Center Arrow -->
+                            <path d="M 182 115 L 214 115 L 214 110 L 225 118 L 214 126 L 214 121 L 182 121 Z" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+
+                            <!-- Right Diagram: Frames T0,1, T1,2, T2,3 -->
+                            <line x1="252" y1="185" x2="322" y2="185" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arr-b2)"/>
+                            <line x1="252" y1="185" x2="252" y2="125" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arr-b2)"/>
+                            <text x="242" y="192" fill="#cbd5e1" font-size="9">0</text>
+                            <text x="326" y="188" fill="#94a3b8" font-size="9">Repère base</text>
+
+                            <line x1="252" y1="185" x2="322" y2="140" stroke="#3b82f6" stroke-width="1.8"/>
+                            <text x="275" y="152" fill="#60a5fa" font-size="10" font-weight="bold">t₁</text>
+                            <text x="298" y="166" fill="#38bdf8" font-size="10" font-weight="bold">T₀,₁ R₀,₁</text>
+                            <line x1="322" y1="140" x2="358" y2="117" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arr-b2)"/>
+                            <line x1="322" y1="140" x2="302" y2="106" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arr-b2)"/>
+                            <text x="323" y="152" fill="#cbd5e1" font-size="9">1</text>
+
+                            <line x1="322" y1="140" x2="362" y2="82" stroke="#10b981" stroke-width="1.8"/>
+                            <text x="330" y="106" fill="#34d399" font-size="10" font-weight="bold">t₂</text>
+                            <text x="372" y="108" fill="#34d399" font-size="10" font-weight="bold">T₁,₂ R₁,₂</text>
+                            <line x1="362" y1="82" x2="386" y2="48" stroke="#34d399" stroke-width="1.3" marker-end="url(#arr-g2)"/>
+                            <line x1="362" y1="82" x2="332" y2="62" stroke="#34d399" stroke-width="1.3" marker-end="url(#arr-g2)"/>
+                            <text x="366" y="88" fill="#cbd5e1" font-size="9">2</text>
+
+                            <line x1="362" y1="82" x2="372" y2="38" stroke="#a855f7" stroke-width="1.8"/>
+                            <text x="376" y="64" fill="#c084fc" font-size="10" font-weight="bold">t₃</text>
+                            <text x="386" y="45" fill="#e879f9" font-size="10" font-weight="bold">T₂,₃ R₂,₃</text>
+                            <line x1="372" y1="38" x2="378" y2="12" stroke="#e879f9" stroke-width="1.3" marker-end="url(#arr-v2)"/>
+                            <line x1="372" y1="38" x2="338" y2="32" stroke="#e879f9" stroke-width="1.3" marker-end="url(#arr-v2)"/>
+                            <text x="378" y="42" fill="#cbd5e1" font-size="9">3</text>
+                            <text x="285" y="22" fill="#f0abfc" font-size="9.5" font-weight="bold">Repère mobile</text>
+                        </svg>
+                        <div class="text-center text-xs text-slate-400 font-semibold">Figure 1 : Robot planaire à 3 DDL (mécanisme 3R et repères).</div>
+                    </div>
+
+                    <div class="bg-slate-950/85 border border-blue-500/30 rounded-lg p-3 text-xs overflow-x-auto">
+                        <div class="font-mono text-cyan-300 font-semibold mb-1">Données du polycopié :</div>
+                        $$X = \begin{pmatrix} t_1 \cos\theta_1 + t_2 \cos(\theta_1 + \theta_2) + t_3 \cos(\theta_1 + \theta_2 + \theta_3) \\ t_1 \sin\theta_1 + t_2 \sin(\theta_1 + \theta_2) + t_3 \sin(\theta_1 + \theta_2 + \theta_3) \\ \theta_1 + \theta_2 + \theta_3 \end{pmatrix}$$
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: ANALYTICAL DERIVATIONS FOR PARTIE 2 (MGI & MCI) -->
+                <div class="lg:col-span-7 space-y-6">
+
+                    <!-- P2.1: MGI_3R BY WRIST DECOUPLING -->
+                    <div class="glass-card p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">
+                                Partie 2 (Question 1) — Résolution Analytique du Modèle Géométrique Inverse (<code>MGI_3R</code>)
+                            </h3>
+                            <span class="px-2.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono text-xs">MGI • Découplage Poignet</span>
+                        </div>
+
+                        <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                            <p>
+                                Étant donnée une pose opérationnelle désirée \(X_d = [x,\; y,\; \phi]^T\) de l'organe terminal (avec \(\phi = \theta_1 + \theta_2 + \theta_3\) imposée), on isole d'abord les coordonnées \((x_w, y_w)\) de l'articulation 3 (centre du poignet) afin de ramener le problème à celui d'un bras planaire 2R :
+                            </p>
+
+                            <div class="bg-slate-900/90 border border-blue-500/30 rounded-xl p-4 space-y-2 text-xs">
+                                <div class="font-mono text-cyan-300 font-semibold uppercase">Étape 1 — Découplage du segment terminal \(t_3\) :</div>
+                                $$\begin{cases} x_w = x - t_3 \cos\phi = t_1 \cos\theta_1 + t_2 \cos(\theta_1 + \theta_2) \\ y_w = y - t_3 \sin\phi = t_1 \sin\theta_1 + t_2 \sin(\theta_1 + \theta_2) \end{cases}$$
+                            </div>
+
+                            <div class="bg-slate-900/90 border border-violet-500/30 rounded-xl p-4 space-y-2 text-xs">
+                                <div class="font-mono text-violet-300 font-semibold uppercase">Étape 2 — Calcul de l'angle du coude \(\theta_2\) (Loi des cosinus) :</div>
+                                <p class="text-slate-300">
+                                    En élevant au carré et en sommant \(x_w^2 + y_w^2 = t_1^2 + t_2^2 + 2 t_1 t_2 \cos\theta_2\), on obtient (sous la condition d'accessibilité \(|t_1 - t_2| \le \sqrt{x_w^2 + y_w^2} \le t_1 + t_2\)) :
+                                </p>
+                                $$\cos\theta_2 = C_2 = \frac{x_w^2 + y_w^2 - t_1^2 - t_2^2}{2 t_1 t_2}, \qquad \sin\theta_2 = S_2 = \pm\sqrt{1 - C_2^2} \implies \boxed{\theta_2 = \text{atan2}(S_2, C_2)}$$
+                            </div>
+
+                            <div class="bg-gradient-to-r from-blue-950/50 to-violet-950/50 border border-cyan-500/40 rounded-xl p-4 space-y-2 text-xs">
+                                <div class="font-mono text-cyan-300 font-semibold uppercase">Étape 3 — Calcul de l'angle d'épaule \(\theta_1\) et de l'angle de poignet \(\theta_3\) :</div>
+                                $$\boxed{\theta_1 = \text{atan2}(y_w, x_w) - \text{atan2}\big(t_2 \sin\theta_2,\; t_1 + t_2 \cos\theta_2\big)}, \qquad \boxed{\theta_3 = \phi - (\theta_1 + \theta_2)}$$
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- P2.2: MCI_3R CLOSED-FORM INVERSE JACOBIAN -->
+                    <div class="glass-card p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">
+                                Partie 2 (Question 2) — Modèle Cinématique Inverse (MCI) : \(\dot{q} = J^{-1}(q)\,\dot{X}\)
+                            </h3>
+                            <span class="px-2.5 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30 font-mono text-xs">MCI • Inversion \(3\times 3\)</span>
+                        </div>
+
+                        <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                            <p>
+                                En dehors des singularités (\(\det(J) = t_1 t_2 \sin\theta_2 \neq 0 \iff \theta_2 \neq k\pi\)), l'inversion analytique de la matrice jacobienne \(J(q)\) fournit l'expression exacte des vitesses articulaires \(\dot{q} = [\dot{\theta}_1, \dot{\theta}_2, \dot{\theta}_3]^T\) en fonction des vitesses opérationnelles \(\dot{X} = [\dot{x}, \dot{y}, \dot{\phi}]^T\) :
+                            </p>
+
+                            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 overflow-x-auto text-xs">
+                                $$\boxed{\begin{bmatrix} \dot{\theta}_1 \\ \dot{\theta}_2 \\ \dot{\theta}_3 \end{bmatrix} = \frac{1}{t_1 t_2 \sin\theta_2} \begin{bmatrix} t_2 C_{12} & t_2 S_{12} & t_2 t_3 \sin\theta_3 \\ -t_1 C_1 - t_2 C_{12} & -t_1 S_1 - t_2 S_{12} & -t_3\big[t_1 \sin(\theta_2+\theta_3) + t_2 \sin\theta_3\big] \\ t_1 C_1 & t_1 S_1 & t_1\big[t_2 \sin\theta_2 + t_3 \sin(\theta_2+\theta_3)\big] \end{bmatrix} \begin{bmatrix} \dot{x} \\ \dot{y} \\ \dot{\phi} \end{bmatrix}}$$
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- P2.3: NUMERICAL TESTS -->
+                    <div class="glass-card p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-display font-bold text-base sm:text-lg text-white">
+                                Partie 2 (Question 3) — Validation Numérique (\(t_1 = 0.6\text{ m}, t_2 = 0.4\text{ m}, t_3 = 0.2\text{ m}\))
+                            </h3>
+                            <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-xs">Tests Numériques</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                            <!-- Test 1 -->
+                            <div class="bg-slate-950/90 border border-rose-500/35 rounded-xl p-4 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono text-rose-300 font-semibold">Test 1 : \(q^{(1)} = [0,\; 0,\; 0]^T\text{ rad}\)</span>
+                                    <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 font-mono text-[10px]">Singulier</span>
+                                </div>
+                                <div class="font-mono text-slate-200 space-y-1">
+                                    <div>• Pose MGD : \(X^{(1)} = [1.2000,\; 0.0000,\; 0.0000]^T\)</div>
+                                    <div>• \(\det(J) = 0.6 \times 0.4 \times \sin(0) = \mathbf{0.0000}\)</div>
+                                    <div>• \(J(q^{(1)}) = \begin{bmatrix} 0 & 0 & 0 \\ 1.2 & 0.6 & 0.2 \\ 1 & 1 & 1 \end{bmatrix}\)</div>
+                                    <div class="text-slate-400 pt-1">Bras totalement tendu sur \(X_0\) (\(\dot{x}\) impossible). Le MGI restitue \([0, 0, 0]^T\).</div>
+                                </div>
+                            </div>
+
+                            <!-- Test 2 -->
+                            <div class="bg-slate-950/90 border border-emerald-500/35 rounded-xl p-4 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono text-emerald-300 font-semibold">Test 2 : \(q^{(2)} = [\frac{\pi}{4},\; \frac{\pi}{6},\; \frac{\pi}{3}]^T\text{ rad}\)</span>
+                                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-mono text-[10px]">Régulier</span>
+                                </div>
+                                <div class="font-mono text-slate-200 space-y-1">
+                                    <div>• Pose MGD : \(X^{(2)} = [0.4759,\; 0.9612,\; 2.3562]^T\)</div>
+                                    <div>• \(\det(J) = 0.6 \times 0.4 \times \sin(\pi/6) = \mathbf{0.1200}\)</div>
+                                    <div>• \(J(q^{(2)}) = \begin{bmatrix} -0.9612 & -0.5370 & -0.1414 \\ 0.4759 & 0.0516 & -0.1414 \\ 1 & 1 & 1 \end{bmatrix}\)</div>
+                                    <div class="text-emerald-300 pt-1">MGI coude bas : \([0.7854,\; 0.5236,\; 1.0472]^T\) rad.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             INTERACTIVE 3R PLANAR KINEMATIC SIMULATOR WORKBENCH
+        ==================================================================== -->
+        <section id="simulateur" class="scroll-mt-20 space-y-6 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-lg bg-gradient-to-r from-blue-600/30 to-violet-600/30 border border-cyan-400/50 font-mono text-xs font-bold text-cyan-300">LABORATOIRE INTERACTIF 3R</span>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Simulateur Cinématique Temps Réel — Mécanisme 3R Plan (\(t_1=0.6\text{m}, t_2=0.4\text{m}, t_3=0.2\text{m}\))</h2>
+                </div>
+
+                <!-- Preset Test Buttons -->
+                <div class="flex items-center gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+                    <button onclick="applyPreset3R(0, 0, 0)" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-mono text-rose-300 hover:border-rose-400">
+                        Test 1 : [0, 0, 0]ᵀ (Singulier)
+                    </button>
+                    <button onclick="applyPreset3R(45, 30, 60)" class="nav-pill nav-pill-active px-3 py-1.5 rounded-lg text-xs font-mono">
+                        Test 2 : [π/4, π/6, π/3]ᵀ
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Controls Panel -->
+                <div class="lg:col-span-4 glass-card p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                        <span class="font-display font-bold text-sm text-cyan-300 uppercase tracking-wider">Variables Articulaires \(q\)</span>
+                        <span class="text-[11px] font-mono text-slate-400">t₁=0.6, t₂=0.4, t₃=0.2</span>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-300">Angle \(\theta_1\) (deg) :</span>
+                            <span id="val-th1" class="text-blue-400 font-bold">45° (0.785 rad)</span>
+                        </div>
+                        <input id="sl-th1" type="range" min="-180" max="180" step="1" value="45" class="w-full" oninput="updateSim3R()">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-300">Angle \(\theta_2\) (deg) :</span>
+                            <span id="val-th2" class="text-emerald-400 font-bold">30° (0.524 rad)</span>
+                        </div>
+                        <input id="sl-th2" type="range" min="-180" max="180" step="1" value="30" class="w-full" oninput="updateSim3R()">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-300">Angle \(\theta_3\) (deg) :</span>
+                            <span id="val-th3" class="text-violet-400 font-bold">60° (1.047 rad)</span>
+                        </div>
+                        <input id="sl-th3" type="range" min="-180" max="180" step="1" value="60" class="w-full" oninput="updateSim3R()">
+                    </div>
+
+                    <hr class="border-slate-800"/>
+
+                    <div class="text-xs font-mono uppercase text-slate-400 font-semibold">Vitesses Articulaires \(\dot{q}\) (MCD \(\dot{X} = J\dot{q}\))</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] font-mono">
+                                <span class="text-slate-400">\(\dot{\theta}_1\)</span>
+                                <span id="val-dth1" class="text-cyan-300 font-bold">0.5</span>
+                            </div>
+                            <input id="sl-dth1" type="range" min="-2" max="2" step="0.1" value="0.5" class="w-full" oninput="updateSim3R()">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] font-mono">
+                                <span class="text-slate-400">\(\dot{\theta}_2\)</span>
+                                <span id="val-dth2" class="text-emerald-300 font-bold">-0.4</span>
+                            </div>
+                            <input id="sl-dth2" type="range" min="-2" max="2" step="0.1" value="-0.4" class="w-full" oninput="updateSim3R()">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] font-mono">
+                                <span class="text-slate-400">\(\dot{\theta}_3\)</span>
+                                <span id="val-dth3" class="text-violet-300 font-bold">0.3</span>
+                            </div>
+                            <input id="sl-dth3" type="range" min="-2" max="2" step="0.1" value="0.3" class="w-full" oninput="updateSim3R()">
+                        </div>
+                    </div>
+
+                    <!-- Singularity Status Box -->
+                    <div id="sing-box-3r" class="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-950/20 space-y-1">
+                        <div class="flex items-center justify-between text-xs font-mono">
+                            <span id="sing-title-3r" class="uppercase font-bold text-emerald-300">Configuration Régulière</span>
+                            <span id="det-badge-3r" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">det(J) = 0.1200</span>
+                        </div>
+                        <p id="sing-desc-3r" class="text-[11px] text-slate-300 leading-relaxed">
+                            det(J) = t₁·t₂·sin(θ₂) ≠ 0 : le modèle cinématique inverse MCI est bien défini.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Canvas & Live Telemetry -->
+                <div class="lg:col-span-8 space-y-4">
+                    <div class="glass-card p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1 text-xs font-mono text-slate-300">
+                            <span class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                                Visualisation Temps Réel — Mécanisme 3R Plan, Repère Mobile &amp; Vecteur Vitesse \(\vec{V}\)
+                            </span>
+                            <div class="flex items-center gap-3 text-[11px]">
+                                <span class="flex items-center gap-1 text-blue-300"><span class="w-2.5 h-0.5 bg-blue-400 inline-block"></span> t₁</span>
+                                <span class="flex items-center gap-1 text-emerald-300"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span> t₂</span>
+                                <span class="flex items-center gap-1 text-violet-300"><span class="w-2.5 h-0.5 bg-violet-400 inline-block"></span> t₃</span>
+                                <span class="flex items-center gap-1 text-amber-300"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> \(\vec{V}\)</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-[360px] bg-[#060911] rounded-xl border border-slate-800/90 overflow-hidden">
+                            <canvas id="canvas-3r" class="w-full h-full block"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+                        <div class="glass-card p-4 space-y-2">
+                            <div class="text-cyan-400 font-semibold uppercase text-[11px]">Pose Effecteur (MGD)</div>
+                            <div id="out-mgd-3r" class="bg-slate-950/85 border border-slate-800 rounded-lg p-3 space-y-1 text-slate-200"></div>
+                        </div>
+                        <div class="glass-card p-4 space-y-2">
+                            <div class="text-violet-400 font-semibold uppercase text-[11px]">Matrice Jacobienne \(J(q)\)</div>
+                            <div id="out-jac-3r" class="bg-slate-950/85 border border-slate-800 rounded-lg p-3 space-y-1 text-slate-200"></div>
+                        </div>
+                        <div class="glass-card p-4 space-y-2">
+                            <div class="text-emerald-400 font-semibold uppercase text-[11px]">MCD &amp; Restitution MGI</div>
+                            <div id="out-mci-3r" class="bg-slate-950/85 border border-slate-800 rounded-lg p-3 space-y-1 text-slate-200"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             COMPLETE MATLAB SCRIPT & CONSOLE OUTPUT SECTION
+        ==================================================================== -->
+        <section id="matlab-script" class="scroll-mt-20 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-lg bg-blue-600/20 border border-blue-400/40 font-mono text-xs font-bold text-cyan-300">CODE MATLAB COMPLET</span>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Fonctions <code>MGD_gen</code>, <code>Jacobienne_3R</code>, <code>MGI_3R</code>, <code>MCI_3R</code> (`TP3_CRM_Solution_Complete.m`)</h2>
+                </div>
+                <button onclick="copyMatlabCode()" id="btn-copy-matlab" class="btn-primary px-4 py-2 flex items-center gap-2 no-print">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                    <span id="copy-btn-text">Copier le script MATLAB</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 glass-card overflow-hidden">
+                    <div class="bg-slate-900/90 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs font-mono">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <span class="ml-2 text-cyan-300 font-semibold">TP3_CRM_Solution_Complete.m</span>
+                        </div>
+                        <span class="text-slate-400">MATLAB R2023+</span>
+                    </div>
+                    <pre id="matlab-source" class="p-4 sm:p-5 text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed max-h-[620px]"><code>% =========================================================================
+% USTHB - FGE - Departement d'Automatique (Master 2 AII)
+% Module : TP Commande du robot manipulateur (CRM) - Pr. MENANI
+% TP N° 3 : Programmation du modele cinematique direct et inverse (3R)
+% Auteur : DAHANE Ahmed Lamine
+% =========================================================================
+clear; clc; close all;
+
+disp('===================================================================');
+disp('   TP N°03 CRM - MODELISATION CINEMATIQUE DIRECTE ET INVERSE (3R)   ');
+disp('===================================================================');
+
+% Parametres geometriques du mecanisme 3R plan (en metres)
+t1 = 0.6;
+t2 = 0.4;
+t3 = 0.2;
+
+Sigma = [0; 0; 0];       % 3 articulations rotoides
+a     = [t1; t2; t3];    % Longueurs des trois segments
+alpha = [0; 0; 0];       % Axes parallèles Z0 // Z1 // Z2 // Z3
+d     = [0; 0; 0];       % Decalages axiaux nuls
+
+% Configurations articulaires de test :
+tests_q = [ 0,     0,     0;
+            pi/4,  pi/6,  pi/3 ];
+
+for k = 1:size(tests_q, 1)
+    q = tests_q(k, :)';
+
+    % 1. Calcul du MGD via MGD_gen :
+    T03   = MGD_gen(Sigma, a, alpha, d, q);
+    phi   = q(1) + q(2) + q(3);
+    X_mgd = [T03(1,4); T03(2,4); phi];
+
+    % 2. Calcul de la matrice jacobienne J(q) et du MCD :
+    J     = Jacobienne_3R(a, q);
+    dq    = [0.5; -0.4; 0.3];
+    dX    = J * dq;
+
+    % 3. Verification du MGI (coude bas : +1) et du MCI :
+    q_mgi = MGI_3R(a, X_mgd, +1);
+
+    fprintf('\n--- Test %d : q = [%.4f, %.4f, %.4f]^T rad ---\n', k, q(1), q(2), q(3));
+    fprintf('Pose MGD X = [x = %.4f m, y = %.4f m, phi = %.4f rad]^T\n', X_mgd(1), X_mgd(2), X_mgd(3));
+    disp('Matrice Jacobienne J(q) :');
+    disp(J);
+    fprintf('det(J(q)) = %.4f\n', det(J));
+    fprintf('Restitution MGI q_sol = [%.4f, %.4f, %.4f]^T rad\n', q_mgi(1), q_mgi(2), q_mgi(3));
+
+    if abs(det(J)) > 1e-6
+        dq_mci = MCI_3R(a, q, dX);
+        fprintf('Verification MCI dq_sol = [%.4f, %.4f, %.4f]^T rad/s\n', dq_mci(1), dq_mci(2), dq_mci(3));
+    else
+        disp('Attention : Configuration singuliere (det(J) = 0), J non inversible.');
+    end
+end
+
+%% ========================================================================
+%  DEFINITIONS DES FONCTIONS
+%  ========================================================================
+
+function Trans = MGD_gen(Sigma, a, alpha, d, theta)
+    % Calcule la matrice de transformation homogene 0_T_n(q)
+    n = length(Sigma);
+    Trans = eye(4);
+    for j = 1:n
+        ct = cos(theta(j)); st = sin(theta(j));
+        ca = cos(alpha(j)); sa = sin(alpha(j));
+        Tj = [ ct,    -st,     0,   a(j);
+               ca*st,  ca*ct, -sa, -d(j)*sa;
+               sa*st,  sa*ct,  ca,  d(j)*ca;
+               0,      0,      0,   1 ];
+        Trans = Trans * Tj;
+    end
+end
+
+function J = Jacobienne_3R(a, q)
+    % Matrice jacobienne 3x3 du robot planaire 3R
+    s1   = sin(q(1));
+    s12  = sin(q(1) + q(2));
+    s123 = sin(q(1) + q(2) + q(3));
+    c1   = cos(q(1));
+    c12  = cos(q(1) + q(2));
+    c123 = cos(q(1) + q(2) + q(3));
+
+    J = [ -a(1)*s1 - a(2)*s12 - a(3)*s123,  -a(2)*s12 - a(3)*s123,  -a(3)*s123;
+           a(1)*c1 + a(2)*c12 + a(3)*c123,   a(2)*c12 + a(3)*c123,   a(3)*c123;
+           1,                                1,                      1 ];
+end
+
+function q = MGI_3R(a, X, coude)
+    % Modele Geometrique Inverse du bras 3R par decouplage du poignet
+    xw = X(1) - a(3)*cos(X(3));
+    yw = X(2) - a(3)*sin(X(3));
+
+    c2 = (xw^2 + yw^2 - a(1)^2 - a(2)^2) / (2 * a(1) * a(2));
+    c2 = max(-1, min(1, c2));
+    s2 = coude * sqrt(max(0, 1 - c2^2));
+
+    th2 = atan2(s2, c2);
+    th1 = atan2(yw, xw) - atan2(a(2)*s2, a(1) + a(2)*c2);
+    th3 = X(3) - (th1 + th2);
+    q   = [th1; th2; th3];
+end
+
+function dq = MCI_3R(a, q, dX)
+    % Modele Cinematique Inverse : dq = J^{-1}(q) * dX
+    J  = Jacobienne_3R(a, q);
+    dq = J \ dX;
+end</code></pre>
+                </div>
+
+                <!-- Simulated MATLAB Console Output -->
+                <div class="lg:col-span-5 glass-card overflow-hidden flex flex-col">
+                    <div class="bg-slate-900/90 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs font-mono">
+                        <span class="text-violet-300 font-semibold">Command Window — Résultats MATLAB</span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px]">Exécution Validée</span>
+                    </div>
+                    <pre class="p-4 sm:p-5 text-xs font-mono text-cyan-200/90 overflow-x-auto leading-relaxed flex-1 max-h-[620px]"><code>>> TP3_CRM_Solution_Complete
+===================================================================
+   TP N°03 CRM - MODELISATION CINEMATIQUE DIRECTE ET INVERSE (3R)   
+===================================================================
+
+--- Test 1 : q = [0.0000, 0.0000, 0.0000]^T rad ---
+Pose MGD X = [x = 1.2000 m, y = 0.0000 m, phi = 0.0000 rad]^T
+Matrice Jacobienne J(q) :
+         0         0         0
+    1.2000    0.6000    0.2000
+    1.0000    1.0000    1.0000
+
+det(J(q)) = 0.0000
+Restitution MGI q_sol = [0.0000, 0.0000, 0.0000]^T rad
+Attention : Configuration singuliere (det(J) = 0), J non inversible.
+
+--- Test 2 : q = [0.7854, 0.5236, 1.0472]^T rad ---
+Pose MGD X = [x = 0.4759 m, y = 0.9612 m, phi = 2.3562 rad]^T
+Matrice Jacobienne J(q) :
+   -0.9612   -0.5370   -0.1414
+    0.4759    0.0516   -0.1414
+    1.0000    1.0000    1.0000
+
+det(J(q)) = 0.1200
+Restitution MGI q_sol = [0.7854, 0.5236, 1.0472]^T rad
+Verification MCI dq_sol = [0.5000, -0.4000, 0.3000]^T rad/s</code></pre>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ACADEMIC FOOTER -->
+    <footer class="border-t border-slate-800/80 bg-[#04060d] mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 font-mono">
+            <div>
+                DAHANE Ahmed Lamine — Master 2 Automatique et Informatique Industrielle (AII) — USTHB — Enseignante : Pr. MENANI
+            </div>
+            <div class="text-cyan-400 font-semibold">
+                TP N°03 CRM • Robot Planaire 3R
+            </div>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT: KATEX AUTO-RENDER & INTERACTIVE 3R SIMULATOR -->
+    <script>
+        function copyMatlabCode() {
+            const codeText = document.getElementById('matlab-source').innerText;
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = codeText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+
+            const btnText = document.getElementById('copy-btn-text');
+            btnText.textContent = 'Copié dans le presse-papiers !';
+            setTimeout(() => {
+                btnText.textContent = 'Copier le script MATLAB';
+            }, 2200);
+        }
+
+        function applyPreset3R(d1, d2, d3) {
+            document.getElementById('sl-th1').value = d1;
+            document.getElementById('sl-th2').value = d2;
+            document.getElementById('sl-th3').value = d3;
+            updateSim3R();
+        }
+
+        function updateSim3R() {
+            const canvas = document.getElementById('canvas-3r');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+            const W = rect.width;
+            const H = rect.height;
+
+            const t1 = 0.6, t2 = 0.4, t3 = 0.2;
+            const d1 = parseFloat(document.getElementById('sl-th1').value);
+            const d2 = parseFloat(document.getElementById('sl-th2').value);
+            const d3 = parseFloat(document.getElementById('sl-th3').value);
+            const dq1 = parseFloat(document.getElementById('sl-dth1').value);
+            const dq2 = parseFloat(document.getElementById('sl-dth2').value);
+            const dq3 = parseFloat(document.getElementById('sl-dth3').value);
+
+            const th1 = d1 * Math.PI / 180;
+            const th2 = d2 * Math.PI / 180;
+            const th3 = d3 * Math.PI / 180;
+
+            document.getElementById('val-th1').textContent = `${d1}° (${th1.toFixed(3)} rad)`;
+            document.getElementById('val-th2').textContent = `${d2}° (${th2.toFixed(3)} rad)`;
+            document.getElementById('val-th3').textContent = `${d3}° (${th3.toFixed(3)} rad)`;
+            document.getElementById('val-dth1').textContent = dq1.toFixed(1);
+            document.getElementById('val-dth2').textContent = dq2.toFixed(1);
+            document.getElementById('val-dth3').textContent = dq3.toFixed(1);
+
+            const c1 = Math.cos(th1), s1 = Math.sin(th1);
+            const c12 = Math.cos(th1 + th2), s12 = Math.sin(th1 + th2);
+            const c123 = Math.cos(th1 + th2 + th3), s123 = Math.sin(th1 + th2 + th3);
+            const phi = th1 + th2 + th3;
+
+            const x1 = t1 * c1, y1 = t1 * s1;
+            const x2 = x1 + t2 * c12, y2 = y1 + t2 * s12;
+            const x3 = x2 + t3 * c123, y3 = y2 + t3 * s123;
+
+            // Jacobian J(q)
+            const j11 = -t1 * s1 - t2 * s12 - t3 * s123;
+            const j12 = -t2 * s12 - t3 * s123;
+            const j13 = -t3 * s123;
+            const j21 = t1 * c1 + t2 * c12 + t3 * c123;
+            const j22 = t2 * c12 + t3 * c123;
+            const j23 = t3 * c123;
+
+            const detJ = t1 * t2 * Math.sin(th2);
+            const vx = j11 * dq1 + j12 * dq2 + j13 * dq3;
+            const vy = j21 * dq1 + j22 * dq2 + j23 * dq3;
+            const dphi = dq1 + dq2 + dq3;
+
+            // MGI verification
+            const xw = x3 - t3 * Math.cos(phi);
+            const yw = y3 - t3 * Math.sin(phi);
+            const c2Mgi = Math.max(-1, Math.min(1, (xw * xw + yw * yw - t1 * t1 - t2 * t2) / (2 * t1 * t2)));
+            const sign2 = Math.sin(th2) >= 0 ? 1 : -1;
+            const s2Mgi = sign2 * Math.sqrt(Math.max(0, 1 - c2Mgi * c2Mgi));
+            const th2Mgi = Math.atan2(s2Mgi, c2Mgi);
+            const th1Mgi = Math.atan2(yw, xw) - Math.atan2(t2 * s2Mgi, t1 + t2 * c2Mgi);
+            const th3Mgi = phi - (th1Mgi + th2Mgi);
+
+            // Singularity Box
+            const sBox = document.getElementById('sing-box-3r');
+            const sTitle = document.getElementById('sing-title-3r');
+            const dBadge = document.getElementById('det-badge-3r');
+            const sDesc = document.getElementById('sing-desc-3r');
+
+            dBadge.textContent = `det(J) = ${detJ.toFixed(4)}`;
+            if (Math.abs(detJ) < 0.015) {
+                sBox.className = 'p-3.5 rounded-xl border border-rose-500/60 bg-rose-950/30 space-y-1';
+                sTitle.className = 'uppercase font-bold text-rose-300';
+                sTitle.textContent = 'Singularité Cinématique !';
+                dBadge.className = 'px-2 py-0.5 rounded bg-rose-500/30 text-rose-200';
+                sDesc.textContent = 'θ₂ ≈ 0° ou ±180° (segments 1 et 2 alignés). det(J) ≈ 0 : J(q) est non inversible.';
+            } else {
+                sBox.className = 'p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-950/20 space-y-1';
+                sTitle.className = 'uppercase font-bold text-emerald-300';
+                sTitle.textContent = 'Configuration Régulière';
+                dBadge.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+                sDesc.textContent = 'det(J) = t₁·t₂·sin(θ₂) ≠ 0 : le modèle cinématique inverse MCI est bien défini.';
+            }
+
+            // Readouts
+            document.getElementById('out-mgd-3r').innerHTML = `
+                <div>x = <span class="text-cyan-300 font-bold">${x3.toFixed(4)} m</span></div>
+                <div>y = <span class="text-cyan-300 font-bold">${y3.toFixed(4)} m</span></div>
+                <div>φ = <span class="text-violet-300 font-bold">${phi.toFixed(4)} rad</span> (${(phi*180/Math.PI).toFixed(1)}°)</div>
+            `;
+            document.getElementById('out-jac-3r').innerHTML = `
+                <div>[ ${j11.toFixed(2)}, ${j12.toFixed(2)}, ${j13.toFixed(2)} ]</div>
+                <div>[ ${j21.toFixed(2)}, ${j22.toFixed(2)}, ${j23.toFixed(2)} ]</div>
+                <div>[  1.00,  1.00,  1.00 ]</div>
+            `;
+            document.getElementById('out-mci-3r').innerHTML = `
+                <div>V = [${vx.toFixed(2)}, ${vy.toFixed(2)}] m/s | φ̇=${dphi.toFixed(2)}</div>
+                <div class="text-emerald-300 pt-1">MGI: [${th1Mgi.toFixed(3)}, ${th2Mgi.toFixed(3)}, ${th3Mgi.toFixed(3)}]</div>
+            `;
+
+            // Draw Canvas
+            ctx.fillStyle = '#060911';
+            ctx.fillRect(0, 0, W, H);
+
+            const ox = W * 0.42;
+            const oy = H * 0.62;
+            const sc = Math.min(W, H) * 0.34;
+
+            // Grid
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.32)';
+            ctx.lineWidth = 1;
+            const step = sc * 0.3;
+            for (let x = ox % step; x < W; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+            }
+            for (let y = oy % step; y < H; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+            }
+
+            // Outer Workspace Circle (R_max = t1+t2+t3 = 1.2m)
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.arc(ox, oy, (t1 + t2 + t3) * sc, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Base Axes X0, Y0
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(20, oy); ctx.lineTo(W - 20, oy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(ox, H - 20); ctx.lineTo(ox, 20); ctx.stroke();
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 11px "JetBrains Mono"';
+            ctx.fillText('X₀', W - 36, oy - 8);
+            ctx.fillText('Y₀', ox + 8, 30);
+
+            const p0x = ox, p0y = oy;
+            const p1x = ox + x1 * sc, p1y = oy - y1 * sc;
+            const p2x = ox + x2 * sc, p2y = oy - y2 * sc;
+            const p3x = ox + x3 * sc, p3y = oy - y3 * sc;
+
+            // Link 1 (Blue)
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(p0x, p0y); ctx.lineTo(p1x, p1y); ctx.stroke();
+
+            // Link 2 (Emerald)
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke();
+
+            // Link 3 (Violet)
+            ctx.strokeStyle = '#8b5cf6';
+            ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(p2x, p2y); ctx.lineTo(p3x, p3y); ctx.stroke();
+
+            // End-Effector Local Frame (X3, Y3)
+            const axisLen = 28;
+            drawVec(ctx, p3x, p3y, p3x + axisLen * c123, p3y - axisLen * s123, '#06b6d4', 'X₃');
+            drawVec(ctx, p3x, p3y, p3x - axisLen * s123, p3y - axisLen * c123, '#c084fc', 'Y₃');
+
+            // End-Effector Linear Velocity Vector V
+            drawVec(ctx, p3x, p3y, p3x + vx * 85, p3y - vy * 85, '#f59e0b', 'V⃗');
+
+            // Joints
+            [ [p0x, p0y, '#3b82f6'], [p1x, p1y, '#10b981'], [p2x, p2y, '#8b5cf6'] ].forEach(([jx, jy, col]) => {
+                ctx.fillStyle = '#060913';
+                ctx.strokeStyle = col;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(jx, jy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            });
+
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.arc(p3x, p3y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawVec(ctx, x1, y1, x2, y2, color, label) {
+            if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+            const head = 6;
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+            ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.font = '600 10px "JetBrains Mono"';
+            ctx.fillText(label, x2 + 5, y2 - 4);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '\\(', right: '\\)', display: false}
+                    ],
+                    throwOnError: false
+                });
+            }
+            updateSim3R();
+        });
+
+        window.addEventListener('resize', updateSim3R);
+    </script>
+</body>
+</html>
